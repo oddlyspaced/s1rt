@@ -1,6 +1,6 @@
 """Convert a Llama or Qwen3 backbone from Hugging Face for s1rt.
 
-    python -m s1rt.convert --model HuggingFaceTB/SmolLM2-135M --out ../models/smollm2-135m --baseline
+    python -m s1rt.convert --model HuggingFaceTB/SmolLM2-135M --out models/smollm2-135m --baseline
 
 Writes: model-q8.s1rt (weights), vocab.gguf (tokenizer), scorer.bin (UNTRAINED option scorer), words.bin (fixed outputs
 from the model's own vocabulary), reference.jsonl and words.jsonl (the same answers from PyTorch), and with --baseline

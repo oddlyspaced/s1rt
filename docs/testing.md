@@ -14,20 +14,20 @@ This guide gives the commands for the two models that s1rt is tested with.
 
 Start with SmolLM2-135M, because each step is faster. Use Qwen3-0.6B to test the Qwen3 type and a larger model.
 
-**Before you start:** build the code and install the Python tools. The [README](../README.md#try-it) gives the commands. Run all the commands below from the root of the repository, with the Python environment active.
+**Before you start:** build the code and install the Python tools. Steps 1 to 4 in the [README](../README.md#run-it-step-by-step) give the commands. Run all the commands below from the root of the repository, with the Python environment active.
 
 ## SmolLM2-135M
 
 1. Convert the model:
 
    ```sh
-   (cd python && python -m s1rt.convert --model HuggingFaceTB/SmolLM2-135M --out ../models/smollm2-135m --baseline)
+   python -m s1rt.convert --model HuggingFaceTB/SmolLM2-135M --out models/smollm2-135m --baseline
    ```
 
 2. Compare the answers with PyTorch:
 
    ```sh
-   (cd python && python -m s1rt.check --dir ../models/smollm2-135m --cli ../build/s1cli)
+   python -m s1rt.check --dir models/smollm2-135m --cli build/s1cli
    ```
 
    Expected result:
@@ -65,13 +65,13 @@ Start with SmolLM2-135M, because each step is faster. Use Qwen3-0.6B to test the
 1. Convert the model:
 
    ```sh
-   (cd python && python -m s1rt.convert --model Qwen/Qwen3-0.6B-Base --out ../models/qwen3-0.6b --baseline)
+   python -m s1rt.convert --model Qwen/Qwen3-0.6B-Base --out models/qwen3-0.6b --baseline
    ```
 
 2. Compare the answers with PyTorch:
 
    ```sh
-   (cd python && python -m s1rt.check --dir ../models/qwen3-0.6b --cli ../build/s1cli)
+   python -m s1rt.check --dir models/qwen3-0.6b --cli build/s1cli
    ```
 
    Expected result:
@@ -131,7 +131,7 @@ Close other programs first. Run one benchmark at a time, repeat it, and let the 
 
 ## On an Android phone
 
-Build `s1cli` for Android first. The [README](../README.md#android) gives the commands. Then, for SmolLM2-135M:
+Build `s1cli` for Android first. The [README](../README.md#run-it-on-an-android-phone) gives the commands. Then, for SmolLM2-135M:
 
 ```sh
 adb shell mkdir -p /data/local/tmp/s1rt

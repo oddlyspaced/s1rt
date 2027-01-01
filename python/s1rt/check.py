@@ -1,6 +1,6 @@
 """Compare the C++ engine with PyTorch on a converted model. Exit code 1 if the answers differ too much.
 
-    python -m s1rt.check --dir ../models/smollm2-135m --cli ../build/s1cli
+    python -m s1rt.check --dir models/smollm2-135m --cli build/s1cli
 """
 import argparse
 import json

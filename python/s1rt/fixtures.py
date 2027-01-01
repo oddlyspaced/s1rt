@@ -1,6 +1,6 @@
 """Write tests/fixtures/format_cases.json: token ids that the C++ engine must reproduce.
 
-    python -m s1rt.fixtures --out ../tests/fixtures/format_cases.json
+    python -m s1rt.fixtures --out tests/fixtures/format_cases.json
 """
 import argparse
 import json

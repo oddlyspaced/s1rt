@@ -25,45 +25,158 @@ This example runs on a laptop with the public [SmolLM2-135M](https://huggingface
 - **Fixed outputs:** one set of outputs for each text, for a model that does one job.
 - **Size:** the runtime in [`src/rt`](src/rt) is about 700 lines and has no dependencies. The engine around it uses [llama.cpp](https://github.com/ggml-org/llama.cpp) for the tokenizer, and as the baseline for comparisons.
 
-**No trained weights are included.** The data that I used for my own models does not allow it. The converter writes a scorer with random weights, for speed and correctness checks only.
+**This repository has no trained weights.** The converter writes a scorer with random weights, for speed and correctness checks only. For a trained model, an Android app and the training code, see [system1-on-device](https://github.com/oddlyspaced/system1-on-device).
 
-## Try it
+## Run it step by step
 
-You need CMake, a C++17 compiler and Python 3.10 or later. The model download is about 270 MB.
+These steps start with an empty folder and end with Qwen3-0.6B running on your own text. Copy the commands in this order. Do not change the folder between the steps.
 
-1. Get the code and build it:
+**What you need:**
+
+- A computer with a 64-bit ARM CPU, for example a Mac with Apple silicon. Run `uname -m`: it must print `arm64` or `aarch64`.
+- 8 GB of memory and about 4 GB of free disk space. The download of Qwen3-0.6B is 1.2 GB of this.
+- I tested these steps on macOS. ARM Linux should also work, but I did not test it.
+
+### Step 1: Install the tools
+
+On a Mac with [Homebrew](https://brew.sh):
+
+```sh
+xcode-select --install
+brew install git cmake python
+```
+
+If the first command says that the tools are already installed, continue.
+
+### Step 2: Get the code
+
+```sh
+git clone https://github.com/oddlyspaced/s1rt
+cd s1rt
+git submodule update --init --depth 1
+```
+
+### Step 3: Build it
+
+```sh
+cmake -B build
+cmake --build build -j
+```
+
+This takes about 20 seconds on a MacBook M5. At the end, the folder `build` contains the programs `typing`, `s1cli` and `s1_tests`.
+
+### Step 4: Install the Python tools
+
+Python is necessary only to convert and check a model.
+
+```sh
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -e python
+```
+
+If you open a new terminal later, go to the `s1rt` folder and run `source .venv/bin/activate` again.
+
+### Step 5: Download and convert Qwen3-0.6B
+
+```sh
+python -m s1rt.convert --model Qwen/Qwen3-0.6B-Base --out models/qwen3-0.6b --baseline
+```
+
+You do not need a Hugging Face account. After the download, this takes about 35 seconds. The folder `models/qwen3-0.6b` then contains the 8-bit model. `--baseline` also writes a copy for llama.cpp, which step 8 uses.
+
+### Step 6: Run it on your own text
+
+```sh
+./build/typing models/qwen3-0.6b "My order never came and nobody answers the phone."
+```
+
+The program reads the text again after each word, as if you typed it. The last line is the result for the full text:
+
+```
+  9.9 ms  happy   5%  angry  65%  confused  29%  My order never came and nobody answers the phone.
+```
+
+Change the text between the quotation marks to try your own. s1rt does not chat or write text: here, it only compares how well the words "happy", "angry" and "confused" describe the writer. The model has no training for this task, so some answers are wrong.
+
+### Step 7: Check that the answers are correct
+
+```sh
+python -m s1rt.check --dir models/qwen3-0.6b --cli build/s1cli
+```
+
+This compares s1rt with the original model in PyTorch. The last line must be `PASS`.
+
+### Step 8: Measure the speed
+
+```sh
+./build/s1cli bench --model models/qwen3-0.6b/model-q8.s1rt   --scorer models/qwen3-0.6b/scorer.bin --runs 10 --out qwen3_s1rt.json
+./build/s1cli bench --model models/qwen3-0.6b/model-q8_0.gguf --scorer models/qwen3-0.6b/scorer.bin --runs 10 --out qwen3_llamacpp.json
+```
+
+The first command measures s1rt and the second measures llama.cpp. Find `append_60tok_5q` in each result: its `p50_ms` is the time for one typing update. [Benchmarks](#benchmarks) has my results.
+
+### The smaller model: SmolLM2-135M
+
+This model is about four times smaller and faster. Do steps 1 to 4, then run these commands:
+
+```sh
+python -m s1rt.convert --model HuggingFaceTB/SmolLM2-135M --out models/smollm2-135m --baseline
+./build/typing models/smollm2-135m "My order never came and nobody answers the phone."
+python -m s1rt.check --dir models/smollm2-135m --cli build/s1cli
+./build/s1cli bench --model models/smollm2-135m/model-q8.s1rt   --scorer models/smollm2-135m/scorer.bin --runs 10 --out smollm2_s1rt.json
+./build/s1cli bench --model models/smollm2-135m/model-q8_0.gguf --scorer models/smollm2-135m/scorer.bin --runs 10 --out smollm2_llamacpp.json
+```
+
+### Run it on an Android phone
+
+You need the Android NDK, `adb`, and a phone with USB debugging on. Do steps 1 to 5 first. I tested these commands on an Android emulator.
+
+1. Set the path of the NDK. This command finds the newest one that Android Studio installed on a Mac:
 
    ```sh
-   git clone https://github.com/oddlyspaced/s1rt && cd s1rt
-   git submodule update --init --depth 1
-   cmake -B build && cmake --build build -j
+   export NDK=$(ls -d ~/Library/Android/sdk/ndk/* | tail -1)
    ```
 
-2. Convert the public model:
+2. Build the programs for the phone:
 
    ```sh
-   cd python
-   python3 -m venv .venv && . .venv/bin/activate
-   pip install -e .
-   python -m s1rt.convert --model HuggingFaceTB/SmolLM2-135M --out ../models/smollm2-135m --baseline
+   cmake -B build-android -DCMAKE_TOOLCHAIN_FILE=$NDK/build/cmake/android.toolchain.cmake \
+     -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-29 \
+     -DGGML_NATIVE=OFF -DGGML_CPU_ARM_ARCH=armv8.2-a+dotprod+fp16
+   cmake --build build-android --target s1cli typing -j
    ```
 
-3. Compare the answers with PyTorch. The last line must be `PASS`:
+3. Copy the programs and the model to the phone:
 
    ```sh
-   python -m s1rt.check --dir ../models/smollm2-135m --cli ../build/s1cli
-   cd ..
+   adb shell mkdir -p /data/local/tmp/s1rt/qwen3-0.6b
+   adb push build-android/s1cli build-android/typing /data/local/tmp/s1rt/
+   adb push models/qwen3-0.6b/model-q8.s1rt models/qwen3-0.6b/vocab.gguf models/qwen3-0.6b/scorer.bin models/qwen3-0.6b/words.bin /data/local/tmp/s1rt/qwen3-0.6b/
    ```
 
-4. Run the example, then measure the speed of the two engines:
+4. Run it on a text, then measure the speed:
 
    ```sh
-   ./build/typing models/smollm2-135m "Thanks, the new battery works perfectly!"
-   ./build/s1cli bench --model models/smollm2-135m/model-q8.s1rt   --scorer models/smollm2-135m/scorer.bin --out s1rt.json
-   ./build/s1cli bench --model models/smollm2-135m/model-q8_0.gguf --scorer models/smollm2-135m/scorer.bin --out llamacpp.json
+   adb shell 'cd /data/local/tmp/s1rt && ./typing qwen3-0.6b "My order never came and nobody answers the phone."'
+   adb shell 'cd /data/local/tmp/s1rt && ./s1cli bench --model qwen3-0.6b/model-q8.s1rt --scorer qwen3-0.6b/scorer.bin --runs 10 --out out.json'
    ```
 
-**To test with Qwen3-0.6B,** use the commands in [`docs/testing.md`](docs/testing.md). It has the full set for both models, with the expected results.
+5. Remove the files from the phone when you finish:
+
+   ```sh
+   adb shell rm -r /data/local/tmp/s1rt
+   ```
+
+### If something fails
+
+| Message | What to do |
+|---|---|
+| `s1rt needs a 64-bit ARM CPU` | The computer has an x86 CPU. s1rt cannot run on it. |
+| `llama.cpp is missing` | Run `git submodule update --init --depth 1`. |
+| `No module named s1rt` | Run `source .venv/bin/activate`, then `pip install -e python`. |
+| `cannot load the model in ...` | Do step 5 again, and make sure that you are in the `s1rt` folder. |
+| The conversion stops with no message | The computer probably has too little free memory. Close other programs, or use SmolLM2-135M. |
 
 ## Benchmarks
 
@@ -161,17 +274,6 @@ s1_close(e);
 
 [`docs/format.md`](docs/format.md) describes the files.
 
-### Android
-
-```sh
-cmake -B build-android -DCMAKE_TOOLCHAIN_FILE=$NDK/build/cmake/android.toolchain.cmake \
-  -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-29 \
-  -DGGML_NATIVE=OFF -DGGML_CPU_ARM_ARCH=armv8.2-a+dotprod+fp16
-cmake --build build-android --target s1cli -j
-```
-
-Copy `s1cli` and a model directory to `/data/local/tmp` with `adb push`, then run the same `bench` command there.
-
 ## How it works
 
 - **One pass for each update.** New text tokens and question tokens go through the layers together.
@@ -183,7 +285,7 @@ Copy `s1cli` and a model directory to `/data/local/tmp` with `adb push`, then ru
 
 ```sh
 S1_TEST_MODEL_DIR=$PWD/models/smollm2-135m S1_TEST_GGUF=model-q8.s1rt ./build/s1_tests
-cd python && pip install pytest && python -m pytest
+pip install pytest && (cd python && python -m pytest)
 ```
 
 These commands use SmolLM2-135M. [`docs/testing.md`](docs/testing.md) also has the commands for Qwen3-0.6B. Without `S1_TEST_MODEL_DIR`, the tests that need a model do nothing. To find memory or thread errors, build with `-DS1_SANITIZE=address,undefined` or `-DS1_SANITIZE=thread`.
