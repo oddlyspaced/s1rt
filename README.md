@@ -97,7 +97,7 @@ The program reads the text again after each word, as if you typed it. The last l
   9.9 ms  happy   5%  angry  65%  confused  29%  My order never came and nobody answers the phone.
 ```
 
-Change the text between the quotation marks to try your own. s1rt does not chat or write text: here, it only compares how well the words "happy", "angry" and "confused" describe the writer. The model has no training for this task, so some answers are wrong.
+Change the text between the quotation marks to try your own. To change the three words, see [Change the words](#change-the-words). s1rt does not chat or write text: here, it only compares how well the words "happy", "angry" and "confused" describe the writer. The model has no training for this task, so some answers are wrong.
 
 ### Step 7: Check that the answers are correct
 
@@ -115,6 +115,30 @@ This compares s1rt with the original model in PyTorch. The last line must be `PA
 ```
 
 The first command measures s1rt and the second measures llama.cpp. Find `append_60tok_5q` in each result: its `p50_ms` is the time for one typing update. [Benchmarks](#benchmarks) has my results.
+
+### Change the words
+
+You can replace "happy", "angry" and "confused" with your own words. Convert the model again with a sentence and the words that can continue it:
+
+```sh
+python -m s1rt.convert --model Qwen/Qwen3-0.6B-Base --out models/qwen3-topics --prompt "This message is about" --words food delivery payment
+./build/typing models/qwen3-topics "I was charged twice on my card"
+```
+
+The last line of the result:
+
+```
+  8.4 ms  food   5%  delivery   3%  payment  92%  I was charged twice on my card
+```
+
+The model reads your text and then the sentence. s1rt compares how probable each word is as the next word. No training is necessary, but there are limits:
+
+- **The total is always 100%.** If no word is correct, one of them still gets the highest value. A word such as `other` can help.
+- **Each word must be one token.** The converter stops and tells you when a word has more parts. You can use 2 to 32 words.
+- **The answers can be wrong.** For "The rider went to the wrong house", this example gives food 53% and delivery 37%.
+- **Do not use `yes` and `no`.** I tried the question "Is the writer of this message angry?", and the answer was "no" for an angry message and for a happy message.
+
+For reliable answers, train the outputs. See [Use your own model](#use-your-own-model).
 
 ### The smaller model: SmolLM2-135M
 
@@ -152,7 +176,7 @@ You need the Android NDK, `adb`, and a phone with USB debugging on. Do steps 1 t
    ```sh
    adb shell mkdir -p /data/local/tmp/s1rt/qwen3-0.6b
    adb push build-android/s1cli build-android/typing /data/local/tmp/s1rt/
-   adb push models/qwen3-0.6b/model-q8.s1rt models/qwen3-0.6b/vocab.gguf models/qwen3-0.6b/scorer.bin models/qwen3-0.6b/words.bin /data/local/tmp/s1rt/qwen3-0.6b/
+   adb push models/qwen3-0.6b/model-q8.s1rt models/qwen3-0.6b/vocab.gguf models/qwen3-0.6b/scorer.bin models/qwen3-0.6b/words.bin models/qwen3-0.6b/words.txt /data/local/tmp/s1rt/qwen3-0.6b/
    ```
 
 4. Run it on a text, then measure the speed:
@@ -174,6 +198,7 @@ You need the Android NDK, `adb`, and a phone with USB debugging on. Do steps 1 t
 |---|---|
 | `s1rt needs a 64-bit ARM CPU` | The computer has an x86 CPU. s1rt cannot run on it. |
 | `llama.cpp is missing` | Run `git submodule update --init --depth 1`. |
+| `cannot read .../words.txt` | An older version made this model folder. Do step 5 again. |
 | `No module named s1rt` | Run `source .venv/bin/activate`, then `pip install -e python`. |
 | `cannot load the model in ...` | Do step 5 again, and make sure that you are in the `s1rt` folder. |
 | The conversion stops with no message | The computer probably has too little free memory. Close other programs, or use SmolLM2-135M. |
