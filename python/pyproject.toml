@@ -1,0 +1,21 @@
+[project]
+name = "s1rt-tools"
+version = "0.1.0"
+description = "Converter and checks for the s1rt runtime"
+requires-python = ">=3.10"
+dependencies = [
+    "gguf",
+    "numpy",
+    "protobuf",
+    "safetensors",
+    "sentencepiece",
+    "torch>=2.4",
+    "transformers>=5.0",
+]
+
+[dependency-groups]
+dev = ["pytest"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
