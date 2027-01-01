@@ -69,11 +69,11 @@ Median time to add 3 tokens to a 60-token text with five questions. The model ha
 
 | Device | llama.cpp | s1rt |
 |---|---|---|
-| Nothing Phone (3) | 149 ms | **80 ms** |
+| Nothing Phone (3) | 162 ms | **79 ms** |
 | MacBook, M5 | 67 ms | **48 ms** |
 
 - **This is one workload.** The result does not show that s1rt is faster than llama.cpp for other work. llama.cpp generates text, supports many more models and runs on many more types of hardware.
-- **llama.cpp settings:** commit `50283ac`, CPU only, Q8_0, flash attention off. With flash attention on, the answers depended on how the text was typed. On the phone, a build with i8mm was not faster (151 ms). I did not test the KleidiAI build.
+- **llama.cpp settings:** commit `50283ac`, CPU only, Q8_0, flash attention off. With flash attention on, the answers depended on how the text was typed. In an earlier session on the phone, llama.cpp took 149 ms, and a build with i8mm was not faster (151 ms). I did not test the KleidiAI build.
 - **The Mac files** are in [`bench`](bench), two runs for each engine. The phone used a trained model with the same shape, which is not in this repository.
 
 **Fixed outputs are much faster,** because there are no questions to read. On the same phone, a 16-layer version of the model took about 6 ms for a new message and 3 ms for an added word.
