@@ -22,12 +22,18 @@ std::string write_heads(int hidden) {
     f.write((char *)norm.data(), hidden * 4L).write((char *)w.data(), (long)w.size() * 4).write((char *)b, 8);
     return path;
 }
+// The hidden size from the header of an .s1rt file: the 4th number after the magic.
+int hidden_size(const std::string &model) {
+    uint32_t h[5] = {};
+    std::ifstream(model, std::ios::binary).read((char *)h, sizeof h);
+    return (int)h[4];
+}
 }  // namespace
 
 TEST_CASE("fixed outputs: typing gives the same result as a fresh text") {
     const char *dir = std::getenv("S1_TEST_MODEL_DIR"), *file = std::getenv("S1_TEST_GGUF");
     if (!dir || !file || std::string(file).find(".s1rt") == std::string::npos) { MESSAGE("needs an .s1rt model: skipped"); return; }
-    const std::string model = std::string(dir) + "/" + file, heads = write_heads(576);
+    const std::string model = std::string(dir) + "/" + file, heads = write_heads(hidden_size(model));
     auto *a = s1_open(model.c_str(), heads.c_str(), 2, 0), *b = s1_open(model.c_str(), heads.c_str(), 2, 0);
     REQUIRE(a);
     REQUIRE(b);

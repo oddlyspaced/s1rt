@@ -1,0 +1,102 @@
+{
+ "cases": [
+  {
+   "mode": "full",
+   "n_questions": 1,
+   "name": "full_20tok_1q",
+   "p50_ms": 77.70325016975403,
+   "p90_ms": 78.27216601371765,
+   "text_tokens": 19
+  },
+  {
+   "mode": "full",
+   "n_questions": 5,
+   "name": "full_20tok_5q",
+   "p50_ms": 232.25383305549622,
+   "p90_ms": 233.89970803260803,
+   "text_tokens": 19
+  },
+  {
+   "mode": "full",
+   "n_questions": 10,
+   "name": "full_20tok_10q",
+   "p50_ms": 402.12804198265076,
+   "p90_ms": 403.6481668949127,
+   "text_tokens": 19
+  },
+  {
+   "mode": "full",
+   "n_questions": 1,
+   "name": "full_60tok_1q",
+   "p50_ms": 151.95625019073486,
+   "p90_ms": 152.69700002670288,
+   "text_tokens": 59
+  },
+  {
+   "mode": "full",
+   "n_questions": 5,
+   "name": "full_60tok_5q",
+   "p50_ms": 309.7952079772949,
+   "p90_ms": 311.2504999637604,
+   "text_tokens": 59
+  },
+  {
+   "mode": "full",
+   "n_questions": 10,
+   "name": "full_60tok_10q",
+   "p50_ms": 582.7037501335144,
+   "p90_ms": 585.7610418796539,
+   "text_tokens": 59
+  },
+  {
+   "mode": "full",
+   "n_questions": 1,
+   "name": "full_150tok_1q",
+   "p50_ms": 307.3984160423279,
+   "p90_ms": 307.84445881843567,
+   "text_tokens": 149
+  },
+  {
+   "mode": "full",
+   "n_questions": 5,
+   "name": "full_150tok_5q",
+   "p50_ms": 515.5886669158936,
+   "p90_ms": 517.5677921772003,
+   "text_tokens": 149
+  },
+  {
+   "mode": "full",
+   "n_questions": 10,
+   "name": "full_150tok_10q",
+   "p50_ms": 736.418958902359,
+   "p90_ms": 791.7539169788361,
+   "text_tokens": 149
+  },
+  {
+   "appended_tokens": 3,
+   "mode": "incremental",
+   "n_questions": 5,
+   "name": "append_60tok_5q",
+   "p50_ms": 207.56833410263062,
+   "p90_ms": 215.88925004005432,
+   "text_tokens": 61
+  },
+  {
+   "mode": "new_question",
+   "n_questions": 1,
+   "name": "new_question_60tok",
+   "p50_ms": 41.74283289909363,
+   "p90_ms": 42.03495788574219,
+   "text_tokens": 59
+  }
+ ],
+ "device": "MacBook M5",
+ "first_ms": 279.87258315086365,
+ "gpu": 0,
+ "load_ms": 255.69637513160706,
+ "model": "models/qwen3-0.6b/model-q8_0.gguf",
+ "peak_rss_mb": 1537.859375,
+ "quant": "",
+ "runtime": "llama.cpp@50283ac",
+ "threads": 4
+}

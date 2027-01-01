@@ -63,30 +63,58 @@ You need CMake, a C++17 compiler and Python 3.10 or later. The model download is
    ./build/s1cli bench --model models/smollm2-135m/model-q8_0.gguf --scorer models/smollm2-135m/scorer.bin --out llamacpp.json
    ```
 
-## Speed
+**To test with Qwen3-0.6B,** use the commands in [`docs/testing.md`](docs/testing.md). It has the full set for both models, with the expected results.
 
-Median time to add 3 tokens to a 60-token text with five questions. The model has 135M parameters at 8 bits, and each engine uses 4 CPU threads.
+## Benchmarks
 
-| Device | llama.cpp | s1rt |
-|---|---|---|
-| Nothing Phone (3) | 162 ms | **79 ms** |
-| MacBook, M5 | 67 ms | **48 ms** |
+Each number is the median time in milliseconds, so lower is better. Both engines run on the CPU with 4 threads and 8-bit weights.
+
+**MacBook, M5:**
+
+| Case | SmolLM2 llama.cpp | SmolLM2 s1rt | Ratio | Qwen3 llama.cpp | Qwen3 s1rt | Ratio |
+|---|---|---|---|---|---|---|
+| **Typing update:** 3 tokens added to a 60-token text, 5 questions | 67 | **46** | 1.4× | 153 | **118** | 1.3× |
+| New 60-token text, 1 question | 43 | **27** | 1.6× | 109 | **76** | 1.4× |
+| New 60-token text, 5 questions | 93 | **64** | 1.5× | 219 | **166** | 1.3× |
+| New 150-token text, 10 questions | 241 | **164** | 1.5× | 543 | **411** | 1.3× |
+| New question, same text | 13 | **9** | 1.4× | 30 | **22** | 1.4× |
+
+**Nothing Phone (3), Snapdragon 8s Gen 4:**
+
+| Case | SmolLM2 llama.cpp | SmolLM2 s1rt | Ratio | Qwen3 llama.cpp | Qwen3 s1rt | Ratio |
+|---|---|---|---|---|---|---|
+| **Typing update:** 3 tokens added to a 60-token text, 5 questions | 162 | **79** | 2.0× | 462 | **252** | 1.8× |
+| New 60-token text, 5 questions | 228 | **103** | 2.2× | 671 | **346** | 1.9× |
+| New question, same text | 37 | **16** | 2.3× | 92 | **49** | 1.9× |
+
+**Peak memory of the process:**
+
+| Device | SmolLM2 llama.cpp | SmolLM2 s1rt | Qwen3 llama.cpp | Qwen3 s1rt |
+|---|---|---|---|---|
+| MacBook, M5 | 368 MB | **231 MB** | 1538 MB | **926 MB** |
+| Nothing Phone (3) | 361 MB | **227 MB** | 1,521 MB | **896 MB** |
+
+How to read these numbers:
 
 - **This is one workload.** The result does not show that s1rt is faster than llama.cpp for other work. llama.cpp generates text, supports many more models and runs on many more types of hardware.
-- **llama.cpp settings:** commit `50283ac`, CPU only, Q8_0, flash attention off. With flash attention on, the answers depended on how the text was typed. In an earlier session on the phone, llama.cpp took 149 ms, and a build with i8mm was not faster (151 ms). I did not test the KleidiAI build.
-- **The Mac files** are in [`bench`](bench), two runs for each engine. The phone used a trained model with the same shape, which is not in this repository.
+- **llama.cpp settings:** commit `50283ac`, CPU only, Q8_0, flash attention off. With flash attention on, the answers depended on how the text was typed. On the phone, a build with i8mm was not faster for SmolLM2 (151 ms against 149 ms in the same session). I did not test the KleidiAI build.
+- **Mac:** the fastest of five rounds for each engine, because a warm laptop was up to 40% slower. [`bench`](bench) has all the rounds and all the cases.
+- **Phone:** one round for each number, so small differences have no meaning. The two SmolLM2 runs were in the same session, and the two Qwen3 runs were about 30 minutes apart. The phone models were trained versions with the same shape, which are not in this repository.
+- **Memory:** llama.cpp maps its model file into memory. The system can take back a part of that memory when other apps need it.
 
-**Fixed outputs are much faster,** because there are no questions to read. On the same phone, a 16-layer version of the model took about 6 ms for a new message and 3 ms for an added word.
+[`docs/testing.md`](docs/testing.md) has the commands to repeat these tests with both models.
+
+**Fixed outputs are much faster,** because there are no questions to read. On the same phone, a 16-layer version of SmolLM2 took about 6 ms for a new message and 3 ms for an added word.
 
 ### Question layouts
 
-With free questions, most of the time goes to the questions and not to the text. The converter has two more layouts (`--arch`) that let the engine keep a part of each question:
+With free questions, most of the time goes to the questions and not to the text. The converter has two more layouts (`--arch`) that let the engine keep a part of each question. This table shows a typing update with SmolLM2-135M:
 
-| Layout | Question tokens that read the text | Update on the M5 |
-|---|---|---|
-| `joint` | all | 48 ms |
-| `tail` | from the `[OPTIONS]` marker to the end | 21 ms |
-| `readout` | only the last token of each option | 9 ms |
+| Layout | Question tokens that read the text | MacBook, M5 | Nothing Phone (3) |
+|---|---|---|---|
+| `joint` | all | 46 ms | 79 ms |
+| `tail` | from the `[OPTIONS]` marker to the end | 21 ms | 34 ms |
+| `readout` | only the last token of each option | 8 ms | 14 ms |
 
 A model must be trained with its layout. In my tests, `tail` and `readout` had a good average score but failed on new yes/no questions, so my app uses `joint`.
 
@@ -158,7 +186,7 @@ S1_TEST_MODEL_DIR=$PWD/models/smollm2-135m S1_TEST_GGUF=model-q8.s1rt ./build/s1
 cd python && pip install pytest && python -m pytest
 ```
 
-Without `S1_TEST_MODEL_DIR`, the tests that need a model do nothing. To find memory or thread errors, build with `-DS1_SANITIZE=address,undefined` or `-DS1_SANITIZE=thread`.
+These commands use SmolLM2-135M. [`docs/testing.md`](docs/testing.md) also has the commands for Qwen3-0.6B. Without `S1_TEST_MODEL_DIR`, the tests that need a model do nothing. To find memory or thread errors, build with `-DS1_SANITIZE=address,undefined` or `-DS1_SANITIZE=thread`.
 
 ## Licence
 
